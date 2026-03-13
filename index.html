@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Describe & Guess</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Nunito"', '"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb' }
+          }
+        }
+      }
+    }
+  </script>
+
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;900&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background-color: #f8fafc; touch-action: pan-x pan-y;
+    }
+    .app-height { height: 100vh; height: 100dvh; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div id="root" class="w-full h-full"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback } = React;
+
+    // アイコンコンポーネント
+    const IconGlobe = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+    const IconSettings = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>;
+    const IconTrophy = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
+    const IconPlay = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+    const IconHome = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+    const IconTimer = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="10" y1="2" x2="14" y2="2"/><line x1="12" y1="14" x2="15" y2="11"/><circle cx="12" cy="14" r="8"/></svg>;
+    const IconX = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+    const IconCheck = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+    const IconRotateCcw = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>;
+
+    // ==========================================
+    // 単語データ (3段階 x 200語以上)
+    // ==========================================
+    const WORD_BANKS = {
+      en: {
+        beginner: [
+          "Apple", "Bicycle", "Hospital", "Library", "Smile", "Coffee", "Airplane", "Ocean", "Guitar", "Umbrella",
+          "Teacher", "Restaurant", "Train", "Cat", "Computer", "Dog", "Book", "Tree", "House", "Car",
+          "Sun", "Moon", "Water", "Phone", "Clock", "Shoes", "Shirt", "Window", "Door", "Chair",
+          "Table", "Pen", "Pencil", "Bag", "Bus", "Park", "School", "Friend", "Family", "Bread",
+          "Milk", "Egg", "Meat", "Fish", "Fruit", "Vegetable", "Flower", "Music", "Movie", "Game",
+          "Bird", "Bear", "Tiger", "Lion", "Elephant", "Monkey", "Snake", "Spider", "Mouse", "Horse",
+          "Pig", "Cow", "Chicken", "Duck", "Frog", "Bee", "Butterfly", "Ant", "Fly", "Worm",
+          "Red", "Blue", "Green", "Yellow", "Black", "White", "Pink", "Orange", "Brown", "Gray",
+          "Happy", "Sad", "Angry", "Tired", "Hungry", "Thirsty", "Hot", "Cold", "Big", "Small",
+          "Fast", "Slow", "Good", "Bad", "Beautiful", "Ugly", "Clean", "Dirty", "New", "Old",
+          "Run", "Walk", "Jump", "Swim", "Sleep", "Eat", "Drink", "Read", "Write", "Speak",
+          "Listen", "Look", "See", "Hear", "Touch", "Smell", "Taste", "Think", "Know", "Learn",
+          "Play", "Work", "Buy", "Sell", "Give", "Take", "Open", "Close", "Start", "Stop",
+          "Morning", "Afternoon", "Evening", "Night", "Today", "Tomorrow", "Yesterday", "Week", "Month", "Year",
+          "Spring", "Summer", "Autumn", "Winter", "Rain", "Snow", "Wind", "Cloud", "Sky", "Star",
+          "Fire", "Earth", "Wood", "Stone", "Sand", "River", "Mountain", "Island", "City", "Village",
+          "Country", "World", "Map", "Ticket", "Money", "Coin", "Paper", "Picture", "Camera", "Television",
+          "Radio", "Keyboard", "Screen", "Internet", "Website", "Email", "Message", "Letter", "Box", "Bottle",
+          "Cup", "Plate", "Knife", "Fork", "Spoon", "Bowl", "Pan", "Pot", "Hat", "Coat",
+          "Pants", "Dress", "Skirt", "Sock", "Glove", "Scarf", "Ring", "Watch", "Glasses", "Bed",
+          "Pillow", "Blanket", "Towel", "Soap", "Brush", "Toothbrush", "Toothpaste", "Shampoo", "Mirror", "Comb",
+          "Hair", "Eye", "Ear", "Nose", "Mouth", "Tooth", "Tongue", "Face", "Head", "Neck",
+          "Shoulder", "Arm", "Hand", "Finger", "Leg", "Foot", "Toe", "Back", "Stomach", "Heart",
+          "Blood", "Bone", "Skin", "Doctor", "Nurse", "Police", "Driver", "Farmer", "Singer", "Actor"
+        ],
+        intermediate: [
+          "Environment", "Politics", "Economics", "Technology", "Culture", "Society", "Tradition", "Innovation", "Experience", "Knowledge",
+          "Education", "Science", "History", "Geography", "Philosophy", "Psychology", "Architecture", "Literature", "Industry", "Agriculture",
+          "Business", "Management", "Leadership", "Strategy", "Investment", "Currency", "Inflation", "Election", "Democracy", "Republic",
+          "Citizen", "Constitution", "Parliament", "Government", "Policy", "Law", "Justice", "Crime", "Prison", "Police",
+          "Military", "Weapon", "Peace", "War", "Conflict", "Agreement", "Treaty", "Negotiation", "Communication", "Transport",
+          "Vehicle", "Engine", "Fuel", "Energy", "Electricity", "Battery", "Machine", "Factory", "Production", "Material",
+          "Plastic", "Metal", "Glass", "Fabric", "Cotton", "Silk", "Leather", "Rubber", "Chemistry", "Physics",
+          "Biology", "Medicine", "Disease", "Symptom", "Treatment", "Surgery", "Pharmacy", "Virus", "Bacteria", "Climate",
+          "Weather", "Temperature", "Humidity", "Forecast", "Disaster", "Earthquake", "Hurricane", "Tornado", "Volcano", "Flood",
+          "Drought", "Pollution", "Garbage", "Recycle", "Conservation", "Wildlife", "Habitat", "Species", "Evolution", "Universe",
+          "Galaxy", "Planet", "Orbit", "Gravity", "Telescope", "Astronaut", "Satellite", "Rocket", "Expedition", "Adventure",
+          "Journey", "Destination", "Passenger", "Luggage", "Passport", "Visa", "Custom", "Border", "Airport", "Harbor",
+          "Station", "Subway", "Highway", "Traffic", "Accident", "Insurance", "Emergency", "Rescue", "Ambulance", "Firefighter",
+          "Interview", "Resume", "Salary", "Career", "Profession", "Employer", "Employee", "Colleague", "Office", "Meeting",
+          "Presentation", "Report", "Project", "Deadline", "Client", "Customer", "Consumer", "Product", "Service", "Quality",
+          "Quantity", "Value", "Price", "Discount", "Receipt", "Guarantee", "Complaint", "Advertisement", "Campaign", "Market",
+          "Competition", "Profit", "Loss", "Tax", "Budget", "Debt", "Credit", "Loan", "Mortgage", "Property",
+          "Real Estate", "Rent", "Lease", "Signature", "Contract", "Document", "Envelope", "Stamp", "Package", "Delivery",
+          "Mail", "Address", "Telephone", "Network", "Connection", "Software", "Hardware", "Database", "Password", "Security",
+          "Privacy", "Hacker", "Update", "Upgrade", "Download", "Upload", "Browser", "Search", "Link", "Profile",
+          "Account", "Comment", "Subscribe", "Follower", "Influence", "Trend", "Media", "Journalism", "Article", "Magazine",
+          "Newspaper", "Broadcast", "Channel", "Program", "Audience", "Concert", "Festival", "Exhibition", "Museum", "Gallery",
+          "Sculpture", "Painting", "Instrument", "Orchestra", "Chorus", "Theater", "Stage", "Director", "Script", "Rehearsal"
+        ],
+        advanced: [
+          "Procrastination", "Schadenfreude", "Serendipity", "Ephemeral", "Micromanage", "Gaslighting", "Nostalgia", "Paradigm", "Ubiquitous", "Enigma",
+          "Status quo", "Irony", "Sarcasm", "Hypocrisy", "Ambiguous", "Paradox", "Empathy", "Cynical", "Skeptical", "Melancholy",
+          "Catharsis", "Euphemism", "Rhetorical", "Anomaly", "Pragmatic", "Vindicated", "Inevitable", "Vicarious", "Quintessential", "Serene",
+          "Resilient", "Meticulous", "Eloquent", "Fastidious", "Gregarious", "Infallible", "Lethargic", "Oblivious", "Pedantic", "Quixotic",
+          "Rejuvenate", "Sycophant", "Trepidation", "Unorthodox", "Verbose", "Witty", "Zealous", "Alleviate", "Ambivalent", "Belligerent",
+          "Capricious", "Conundrum", "Dichotomy", "Epiphany", "Esoteric", "Facetious", "Hubris", "Idiosyncrasy", "Juxtaposition", "Magnanimous",
+          "Obfuscate", "Panacea", "Pejorative", "Rhetoric", "Stoic", "Superfluous", "Taciturn", "Ubiquity", "Vacillate", "Vehement",
+          "Watershed", "Zenith", "Acrimonious", "Anomalous", "Cacophony", "Copious", "Deleterious", "Diatribe", "Egregious", "Equivocate",
+          "Fallacious", "Harangue", "Iconoclast", "Inexorable", "Insidious", "Intransigent", "Loquacious", "Lugubrious", "Machiavellian", "Misanthrope",
+          "Mitigate", "Obsequious", "Ostentatious", "Pernicious", "Phlegmatic", "Precipitate", "Prevaricate", "Recalcitrant", "Sagacious", "Salient",
+          "Specious", "Spurious", "Temerity", "Tenuous", "Timorous", "Tractable", "Transient", "Truculent", "Vapid", "Venerate",
+          "Veracity", "Vex", "Vilify", "Vindicate", "Virulent", "Vituperate", "Volatile", "Waver", "Zephyr", "Catch-22",
+          "Deja vu", "Oxymoron", "Red flag", "Deal breaker", "Ghosting", "FOMO", "Couch potato", "Cold turkey", "Silver lining",
+          "Tip of the iceberg", "Barking up the wrong tree", "Burning bridges", "Jumping on the bandwagon", "Stealing someone's thunder", "Through thick and thin",
+          "Wild goose chase", "Spill the beans", "Beat around the bush", "Call it a day", "Cut corners", "Hit the sack", "Under the weather",
+          "Wrap your head around", "Break the ice", "Cost an arm and a leg", "Let the cat out of the bag", "On the fence", "Piece of cake", "See eye to eye",
+          "Take with a grain of salt", "Up in the air", "Rule of thumb", "Play by ear", "Nip in the bud", "Out of the blue", "Benefit of the doubt",
+          "Blessing in disguise", "Cross that bridge", "Give the cold shoulder", "Hit the nail on the head", "Ignorance is bliss", "Leave no stone unturned", "Once in a blue moon",
+          "Rain on parade", "Spit it out", "Taste of own medicine", "Devil's advocate", "Bite the bullet", "Elephant in the room", "Bona fide",
+          "Ad hoc", "De facto", "Quid pro quo", "Vice versa", "Carte blanche", "Faux pas", "Avant-garde", "Cliche", "Ennui",
+          "Laissez-faire", "Rendezvous", "Tete-a-tete", "Vis-a-vis", "Doppelganger", "Kindergarten", "Poltergeist", "Wanderlust", "Blitzkrieg", "Aficionado",
+          "Bravado", "Embargo", "Fiesta", "Macho", "Plaza", "Siesta", "Tornado", "Al fresco", "Prima donna", "Paparazzi"
+        ]
+      },
+      ja: {
+        beginner: [
+          "りんご", "みかん", "バナナ", "いちご", "ぶどう", "スイカ", "メロン", "桃", "梨", "柿",
+          "犬", "猫", "うさぎ", "象", "キリン", "ライオン", "虎", "猿", "牛", "馬",
+          "豚", "鳥", "魚", "虫", "春", "夏", "秋", "冬", "朝", "昼",
+          "夜", "夕方", "今日", "明日", "昨日", "今週", "来週", "先週", "月", "年",
+          "赤", "青", "黄色", "緑", "黒", "白", "ピンク", "オレンジ", "茶色", "紫",
+          "家族", "父", "母", "兄", "弟", "姉", "妹", "祖父", "祖母", "友達",
+          "先生", "生徒", "子供", "大人", "男", "女", "人", "顔", "目", "耳",
+          "鼻", "口", "歯", "髪", "手", "足", "体", "心", "家", "部屋",
+          "窓", "ドア", "机", "椅子", "ベッド", "お風呂", "トイレ", "台所", "庭", "屋根",
+          "壁", "車", "電車", "バス", "飛行機", "船", "自転車", "タクシー", "歩く", "走る",
+          "飛ぶ", "泳ぐ", "座る", "立つ", "寝る", "起きる", "食べる", "飲む", "見る", "聞く",
+          "話す", "読む", "書く", "買う", "売る", "遊ぶ", "働く", "勉強する", "料理する", "洗う",
+          "掃除する", "大きい", "小さい", "高い", "低い", "長い", "短い", "太い", "細い", "重い",
+          "軽い", "早い", "遅い", "暑い", "寒い", "温かい", "涼しい", "新しい", "古い", "良い",
+          "悪い", "美しい", "汚い", "楽しい", "悲しい", "嬉しい", "怒る", "笑う", "泣く", "疲れる",
+          "お腹が空く", "喉が渇く", "水", "お茶", "コーヒー", "ジュース", "牛乳", "お酒", "ご飯", "パン",
+          "麺", "肉", "魚料理", "野菜", "果物", "お菓子", "ケーキ", "アイスクリーム", "学校", "会社",
+          "病院", "銀行", "郵便局", "公園", "駅", "店", "スーパー", "コンビニ", "デパート", "映画館",
+          "図書館", "美術館", "動物園", "山", "川", "海", "森", "空", "太陽", "月",
+          "星", "雲", "雨", "雪", "風", "雷", "地震", "火事", "事故", "本",
+          "雑誌", "新聞", "辞書", "ノート", "鉛筆", "ペン", "消しゴム", "鞄", "靴", "服",
+          "帽子", "傘", "時計", "携帯電話", "パソコン", "テレビ", "カメラ", "音楽", "映画", "写真"
+        ],
+        intermediate: [
+          "環境", "政治", "経済", "技術", "文化", "社会", "伝統", "革新", "経験", "知識",
+          "教育", "科学", "歴史", "地理", "哲学", "心理学", "建築", "文学", "産業", "農業",
+          "ビジネス", "経営", "リーダーシップ", "戦略", "投資", "通貨", "インフレ", "選挙", "民主主義", "共和国",
+          "市民", "憲法", "国会", "政府", "政策", "法律", "正義", "犯罪", "刑務所", "警察",
+          "軍隊", "武器", "平和", "戦争", "紛争", "合意", "条約", "交渉", "コミュニケーション", "交通",
+          "車両", "エンジン", "燃料", "エネルギー", "電気", "バッテリー", "機械", "工場", "生産", "材料",
+          "プラスチック", "金属", "ガラス", "繊維", "綿", "絹", "皮革", "ゴム", "化学", "物理",
+          "生物", "医学", "疾患", "症状", "治療", "手術", "薬局", "ウイルス", "細菌", "気候",
+          "天気", "温度", "湿度", "予報", "災害", "地震", "ハリケーン", "竜巻", "火山", "洪水",
+          "干ばつ", "汚染", "ゴミ", "リサイクル", "保全", "野生動物", "生息地", "種", "進化", "宇宙",
+          "銀河", "惑星", "軌道", "重力", "望遠鏡", "宇宙飛行士", "衛星", "ロケット", "探検", "冒険",
+          "旅", "目的地", "乗客", "荷物", "パスポート", "ビザ", "税関", "国境", "空港", "港",
+          "駅", "地下鉄", "高速道路", "交通渋滞", "事故", "保険", "緊急", "救助", "救急車", "消防士",
+          "面接", "履歴書", "給与", "キャリア", "職業", "雇用主", "従業員", "同僚", "オフィス", "会議",
+          "プレゼンテーション", "報告", "プロジェクト", "締め切り", "クライアント", "顧客", "消費者", "製品", "サービス", "品質",
+          "数量", "価値", "価格", "割引", "領収書", "保証", "苦情", "広告", "キャンペーン", "市場",
+          "競争", "利益", "損失", "税金", "予算", "負債", "信用", "ローン", "住宅ローン", "財産",
+          "不動産", "家賃", "リース", "署名", "契約", "文書", "封筒", "切手", "パッケージ", "配達",
+          "郵便", "住所", "電話", "ネットワーク", "接続", "ソフトウェア", "ハードウェア", "データベース", "パスワード", "セキュリティ",
+          "プライバシー", "ハッカー", "更新", "アップグレード", "ダウンロード", "アップロード", "ブラウザ", "検索", "リンク", "プロフィール",
+          "アカウント", "コメント", "購読", "フォロワー", "影響", "トレンド", "メディア", "ジャナリズム", "記事", "雑誌",
+          "新聞", "放送", "チャンネル", "番組", "観客", "コンサート", "フェス", "展示会", "博物館", "ギャラリー",
+          "流行", "世代", "友情", "恋愛", "結婚", "離婚", "誕生", "死亡", "葬式", "宗教"
+        ],
+        advanced: [
+          "忖度", "魑魅魍魎", "空気を読む", "本音と建前", "三日坊主", "一期一会", "自業自得", "八方美人", "どんぐりの背比べ", "五里霧中",
+          "五十歩百歩", "阿吽の呼吸", "灯台下暗し", "気が置けない", "背水の陣", "蛙の子は蛙", "豚に真珠", "猫に小判", "馬の耳に念仏", "猿も木から落ちる",
+          "犬猿の仲", "虎の威を借る狐", "井の中の蛙", "鶴の一声", "泣きっ面に蜂", "火に油を注ぐ", "水と油", "焼け石に水", "喉元過ぎれば熱さを忘れる", "覆水盆に返らず",
+          "案ずるより産むが易し", "急がば回れ", "塵も積もれば山となる", "石の上にも三年", "善は急げ", "鉄は熱いうちに打て", "朱に交われば赤くなる", "類は友を呼ぶ", "郷に入っては郷に従え", "出る杭は打たれる",
+          "能ある鷹は爪を隠す", "悪事千里を走る", "嘘も方便", "以心伝心", "四面楚歌", "試行錯誤", "千載一遇", "馬耳東風", "破天荒", "臥薪嘗胆",
+          "青天の霹靂", "画竜点睛", "一石二鳥", "言語道断", "絶体絶命", "前代未聞", "温故知新", "臨機応変", "意気投合", "本末転倒",
+          "一刀両断", "傍若無人", "有名無実", "一喜一憂", "自給自足", "誠心誠意", "右往左往", "支離滅裂", "暗中模索", "栄枯盛衰",
+          "荒唐無稽", "順風満帆", "神出鬼没", "針小棒大", "晴耕雨読", "大器晩成", "天衣無縫", "日進月歩", "無我夢中", "優柔不断",
+          "竜頭蛇尾", "悪因悪果", "異口同音", "一網打尽", "一触即発", "一獲千金", "疑心暗鬼", "空前絶後", "厚顔無恥", "孤軍奮闘",
+          "呉越同舟", "疾風迅雷", "縦横無尽", "初志貫徹", "枝葉末節", "前途洋々", "大言壮語", "波瀾万丈", "付和雷同", "粉骨砕身",
+          "無病息災", "門外漢", "油断大敵", "杞憂", "矛盾", "葛藤", "妥協", "偏見", "錯覚", "郷愁",
+          "憧憬", "謙遜", "傲慢", "怠惰", "勤勉", "狡猾", "愚鈍", "潔癖", "執着", "達観",
+          "悲観", "楽観", "恩恵", "犠牲", "威厳", "屈辱", "栄光", "没落", "繁栄", "衰退",
+          "創造", "破壊", "混沌", "秩序", "抽象", "具象", "概念", "本質", "現象", "構造",
+          "形態", "規模", "範囲", "境界", "領域", "基準", "尺度", "比較", "対照", "類似",
+          "相違", "典型", "例外", "普遍", "特殊", "必然", "偶然", "因果", "確率", "推論",
+          "帰納", "演繹", "仮説", "検証", "証明", "反証", "肯定", "否定", "パラドックス", "ジレンマ",
+          "折衷", "融合", "分裂", "解体", "再構築", "変容", "進化", "退化", "停滞", "飛躍",
+          "循環", "蓄積", "枯渇", "飽和", "拡散", "収束", "偏在", "遍在", "顕在", "潜在",
+          "虚構", "現実", "理想", "独善", "利他", "偽善", "欺瞞", "捏造", "隠蔽", "暴露"
+        ]
+      }
+    };
+
+    const GAME_DURATION = 300; // 300秒 = 5分
+
+    function DescribeAndGuessApp() {
+      const [screen, setScreen] = useState('setup');
+      const [uiLanguage, setUiLanguage] = useState('ja');
+      const [language, setLanguage] = useState('en');
+      const [difficulty, setDifficulty] = useState('beginner'); // 3段階に変更
+      
+      const [wordPools, setWordPools] = useState({
+        en: { 
+          beginner: [...WORD_BANKS.en.beginner], 
+          intermediate: [...WORD_BANKS.en.intermediate], 
+          advanced: [...WORD_BANKS.en.advanced] 
+        },
+        ja: { 
+          beginner: [...WORD_BANKS.ja.beginner], 
+          intermediate: [...WORD_BANKS.ja.intermediate], 
+          advanced: [...WORD_BANKS.ja.advanced] 
+        }
+      });
+
+      const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
+      const [score, setScore] = useState(0);
+      const [currentWord, setCurrentWord] = useState('');
+      const [guessedWords, setGuessedWords] = useState([]);
+
+      // 翻訳辞書 (3段階対応)
+      const t = {
+        ja: {
+          subtitle: "言葉で説明して当ててもらおう！",
+          wordLang: "出題言語 (Language)",
+          difficulty: "難易度 (Difficulty)",
+          beginner: "初心者",
+          beginnerDesc: "日常の基本単語",
+          intermediate: "中級者",
+          intermediateDesc: "少し複雑な概念",
+          advanced: "上級者",
+          advancedDesc: "抽象概念・熟語",
+          start: "ゲームスタート！",
+          targetWord: "Target Word",
+          skip: "パス",
+          correct: "正解",
+          guessedWords: "当てた単語",
+          tooBad: "残念...\n次はもっとたくさん当てよう！",
+          playAgain: "タイトルに戻る"
+        },
+        en: {
+          subtitle: "Explain without saying the word!",
+          wordLang: "Word Language",
+          difficulty: "Difficulty",
+          beginner: "Beginner",
+          beginnerDesc: "Daily words",
+          intermediate: "Intermediate",
+          intermediateDesc: "Complex concepts",
+          advanced: "Advanced",
+          advancedDesc: "Abstract & Idioms",
+          start: "Start Game!",
+          targetWord: "Target Word",
+          skip: "Skip",
+          correct: "Correct",
+          guessedWords: "Guessed Words",
+          tooBad: "Too bad...\nTry to guess more next time!",
+          playAgain: "Back to Home"
+        }
+      };
+
+      // 難易度ごとのカラー設定
+      const diffColors = {
+        beginner: { bg: 'bg-emerald-50', border: 'border-emerald-500', text: 'text-emerald-700', descText: 'text-emerald-600/80' },
+        intermediate: { bg: 'bg-amber-50', border: 'border-amber-500', text: 'text-amber-700', descText: 'text-amber-600/80' },
+        advanced: { bg: 'bg-rose-50', border: 'border-rose-500', text: 'text-rose-700', descText: 'text-rose-600/80' }
+      };
+
+      const pullNextWord = useCallback(() => {
+        let pool = wordPools[language][difficulty];
+        
+        if (pool.length === 0) {
+          alert(uiLanguage === 'ja' ? "全ての問題を遊び尽くしました！問題をシャッフルして再開します。" : "All words used! Reshuffling and restarting.");
+          pool = [...WORD_BANKS[language][difficulty]];
+        }
+
+        const randomIndex = Math.floor(Math.random() * pool.length);
+        const nextWord = pool[randomIndex];
+        const newPool = pool.filter((_, idx) => idx !== randomIndex);
+
+        setWordPools(prev => ({
+          ...prev,
+          [language]: { ...prev[language], [difficulty]: newPool }
+        }));
+        setCurrentWord(nextWord);
+      }, [language, difficulty, wordPools, uiLanguage]);
+
+      const startGame = () => {
+        setGuessedWords([]);
+        setScore(0);
+        setTimeLeft(GAME_DURATION);
+        setScreen('playing');
+        pullNextWord();
+      };
+
+      const handleCorrect = () => {
+        setScore(prev => prev + 1);
+        setGuessedWords(prev => [...prev, currentWord]);
+        pullNextWord();
+      };
+
+      const handleSkip = () => pullNextWord();
+      const handleHome = () => setScreen('setup');
+
+      useEffect(() => {
+        let timer = null;
+        if (screen === 'playing' && timeLeft > 0) {
+          timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+        } else if (timeLeft === 0 && screen === 'playing') {
+          setScreen('result');
+        }
+        return () => clearInterval(timer);
+      }, [screen, timeLeft]);
+
+      const formatTime = (seconds) => {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}:${s.toString().padStart(2, '0')}`;
+      };
+
+      return (
+        <div className="flex justify-center items-center min-h-screen bg-slate-100 font-sans">
+          <div className="w-full sm:max-w-md app-height sm:h-[800px] sm:max-h-[90vh] bg-white sm:rounded-[2.5rem] sm:shadow-2xl overflow-hidden flex flex-col relative transition-all duration-300">
+            
+            {screen === 'setup' && (
+              <div className="flex flex-col h-full p-6 animate-in fade-in duration-300 relative bg-gradient-to-br from-brand-50 to-white">
+                <div className="absolute top-6 right-6 z-10">
+                  <button 
+                    onClick={() => setUiLanguage(uiLanguage === 'ja' ? 'en' : 'ja')}
+                    className="flex items-center gap-2 bg-white px-4 py-2.5 rounded-full text-sm font-bold text-slate-600 shadow-sm border border-slate-200 active:scale-95 transition-transform"
+                  >
+                    <IconGlobe size={18} className="text-brand-500" />
+                    {uiLanguage === 'ja' ? 'EN' : 'JP'}
+                  </button>
+                </div>
+
+                <div className="flex-1 flex flex-col justify-center items-center space-y-8 mt-8">
+                  <div className="text-center space-y-3">
+                    <h1 className="text-5xl font-black tracking-tight text-slate-800 drop-shadow-sm pb-1 leading-tight">
+                      Describe <br/>
+                      <span className="text-brand-500">& Guess</span>
+                    </h1>
+                    <p className="text-brand-600 font-bold bg-brand-100/50 px-4 py-1.5 rounded-full inline-block text-sm">
+                      {t[uiLanguage].subtitle}
+                    </p>
+                  </div>
+
+                  <div className="w-full space-y-6 bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+                    <div className="space-y-3">
+                      <label className="text-sm font-bold text-slate-500 flex items-center gap-2">
+                        <IconSettings size={18} />
+                        {t[uiLanguage].wordLang}
+                      </label>
+                      <div className="grid grid-cols-2 gap-3 h-14 bg-slate-100 p-1.5 rounded-2xl">
+                        <button
+                          onClick={() => setLanguage('en')}
+                          className={`rounded-xl font-bold transition-all flex items-center justify-center h-full ${
+                            language === 'en' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                          }`}
+                        >
+                          English
+                        </button>
+                        <button
+                          onClick={() => setLanguage('ja')}
+                          className={`rounded-xl font-bold transition-all flex items-center justify-center h-full ${
+                            language === 'ja' ? 'bg-white text-brand-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                          }`}
+                        >
+                          日本語
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      <label className="text-sm font-bold text-slate-500 flex items-center gap-2">
+                        <IconTrophy size={18} />
+                        {t[uiLanguage].difficulty}
+                      </label>
+                      {/* 3段階の難易度グリッド */}
+                      <div className="grid grid-cols-3 gap-2">
+                        {['beginner', 'intermediate', 'advanced'].map((level) => {
+                          const c = diffColors[level];
+                          const isSel = difficulty === level;
+                          return (
+                            <button
+                              key={level}
+                              onClick={() => setDifficulty(level)}
+                              className={`p-2 rounded-2xl font-bold transition-all flex flex-col items-center justify-center gap-1 border-2 ${
+                                isSel ? `${c.bg} ${c.border} ${c.text}` : 'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
+                              }`}
+                            >
+                              <span className="text-[13px] md:text-sm">{t[uiLanguage][level]}</span>
+                              <span className={`text-[9px] leading-tight text-center ${isSel ? c.descText : 'text-slate-400'}`}>
+                                {t[uiLanguage][level + 'Desc']}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pb-8 pt-4">
+                  <button
+                    onClick={startGame}
+                    className="w-full bg-brand-500 text-white font-black text-xl py-5 rounded-2xl shadow-lg shadow-brand-500/30 active:scale-95 transition-transform flex justify-center items-center gap-2"
+                  >
+                    <IconPlay size={24} />
+                    {t[uiLanguage].start}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {screen === 'playing' && (
+              <div className="flex flex-col h-full bg-slate-50 animate-in slide-in-from-right duration-300">
+                <div className="flex justify-between items-center px-6 py-4 bg-white z-10 border-b border-slate-100">
+                  <button 
+                    onClick={handleHome}
+                    className="p-2 text-slate-400 hover:text-brand-500 bg-slate-50 rounded-full active:scale-95 transition-transform"
+                  >
+                    <IconHome size={22} />
+                  </button>
+                  
+                  <div className="flex items-center gap-1.5 bg-amber-50 px-4 py-1.5 rounded-full">
+                    <IconTrophy size={18} className="text-amber-500" />
+                    <span className="text-amber-600 font-black text-lg">{score}</span>
+                  </div>
+
+                  <div className={`flex items-center gap-1.5 font-mono text-xl font-black px-3 py-1.5 rounded-full ${timeLeft <= 10 ? 'bg-rose-100 text-rose-600 animate-pulse' : 'bg-slate-100 text-slate-600'}`}>
+                    <IconTimer size={20} />
+                    <span>{formatTime(timeLeft)}</span>
+                  </div>
+                </div>
+
+                <div className="flex-1 flex flex-col justify-center items-center p-6 relative">
+                  <span className={`font-black mb-6 uppercase tracking-widest text-sm px-4 py-1.5 rounded-full ${
+                    difficulty === 'beginner' ? 'bg-emerald-100 text-emerald-600' :
+                    difficulty === 'intermediate' ? 'bg-amber-100 text-amber-600' :
+                    'bg-rose-100 text-rose-600'
+                  }`}>
+                    {t[uiLanguage].targetWord}
+                  </span>
+                  
+                  <div key={currentWord} className="text-center animate-in zoom-in-75 duration-200 w-full px-2">
+                    <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-slate-800 leading-tight break-words">
+                      {currentWord}
+                    </h2>
+                  </div>
+                </div>
+
+                <div className="p-6 bg-white border-t border-slate-100 pb-8">
+                  <div className="grid grid-cols-2 gap-4">
+                    <button
+                      onClick={handleSkip}
+                      className="bg-rose-50 text-rose-600 py-6 rounded-3xl font-black text-xl active:scale-95 transition-transform flex flex-col items-center justify-center gap-2 border-2 border-transparent hover:border-rose-200"
+                    >
+                      <IconX size={32} />
+                      {t[uiLanguage].skip}
+                    </button>
+                    <button
+                      onClick={handleCorrect}
+                      className="bg-emerald-500 text-white py-6 rounded-3xl font-black text-xl shadow-lg shadow-emerald-500/30 active:scale-95 transition-transform flex flex-col items-center justify-center gap-2"
+                    >
+                      <IconCheck size={32} />
+                      {t[uiLanguage].correct}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {screen === 'result' && (
+              <div className="flex flex-col h-full bg-brand-50 p-6 animate-in slide-in-from-bottom duration-500">
+                <div className="text-center mt-10 mb-8">
+                  <h2 className="text-3xl font-black text-brand-600 mb-6">Time's Up!</h2>
+                  
+                  <div className="relative inline-flex flex-col items-center justify-center w-40 h-40 rounded-full bg-white shadow-xl shadow-brand-500/10 border-4 border-brand-100">
+                    <IconTrophy size={32} className="text-amber-400 mb-1" />
+                    <span className="text-6xl font-black text-slate-800 leading-none">{score}</span>
+                    <span className="text-[11px] text-slate-400 font-bold uppercase tracking-widest mt-2">Points</span>
+                  </div>
+                </div>
+
+                <div className="flex-1 bg-white rounded-3xl shadow-sm border border-slate-100 p-5 overflow-hidden flex flex-col mb-6">
+                  <h3 className="font-bold text-slate-500 mb-4 text-center text-sm">
+                    {t[uiLanguage].guessedWords}
+                  </h3>
+                  <div className="flex-1 overflow-y-auto hide-scrollbar">
+                    {guessedWords.length > 0 ? (
+                      <ul className="space-y-3 pb-4">
+                        {guessedWords.map((word, i) => (
+                          <li key={i} className="flex items-center gap-3 px-2">
+                            <div className="bg-emerald-100 text-emerald-600 p-1.5 rounded-full shrink-0">
+                              <IconCheck size={14} />
+                            </div>
+                            <span className="text-slate-700 font-bold text-lg">{word}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="h-full flex items-center justify-center text-slate-400 text-center font-bold whitespace-pre-line text-sm leading-relaxed">
+                        {t[uiLanguage].tooBad}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => setScreen('setup')}
+                  className="w-full bg-slate-800 text-white font-black text-xl py-5 rounded-2xl shadow-lg active:scale-95 transition-transform flex justify-center items-center gap-2 mb-4"
+                >
+                  <IconRotateCcw size={22} />
+                  {t[uiLanguage].playAgain}
+                </button>
+              </div>
+            )}
+
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<DescribeAndGuessApp />);
+  </script>
+</body>
+</html>
